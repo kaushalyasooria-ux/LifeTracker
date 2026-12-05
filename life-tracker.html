@@ -502,6 +502,27 @@ function renderGratitude(){
 }
 
 renderCurrent();
+  /* ============ KEYBOARD SHORTCUTS ============ */
+document.addEventListener('keydown', e => {
+  const modalOpen = $('modalBackdrop').classList.contains('open');
+
+  // Alt+N = new task (works from any tab)
+  if (e.altKey && e.code === 'KeyN') {
+    e.preventDefault();
+    openTaskModal();
+    return;
+  }
+  // Esc = close the pop-up
+  if (e.key === 'Escape' && modalOpen) {
+    closeModal();
+    return;
+  }
+  // Enter in the task title box, or Ctrl+Enter in the task pop-up = save task
+  if (modalOpen && $('tTitle') && e.key === 'Enter' && (e.target.id === 'tTitle' || e.ctrlKey || e.metaKey)) {
+    e.preventDefault();
+    saveTask();
+  }
+});
 </script>
 </body>
 </html>
