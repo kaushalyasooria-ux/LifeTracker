@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Life Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f5f1; --card:#ffffff; --ink:#2f2e2b; --muted:#8a8880; --line:#e8e6e0;
+  --todo:#7c9885; --fin:#6d8fb4; --meal:#c98d5e; --grat:#9a7fb5;
+  --danger:#c96e6e; --shadow:0 2px 10px rgba(50,48,44,.07);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Poppins',sans-serif;background:var(--bg);color:var(--ink);font-weight:300;font-size:15px;line-height:1.55}
+h1,h2,h3,h4{font-weight:600}
+button{font-family:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit;font-size:14px;font-weight:300;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);width:100%}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--fin)}
+label{display:block;font-size:12px;font-weight:500;color:var(--muted);margin:10px 0 4px;text-transform:uppercase;letter-spacing:.05em}
+
+/* Top nav */
+header{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.nav-inner{max-width:1080px;margin:0 auto;padding:0 16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.brand{font-weight:700;font-size:17px;padding:14px 8px 14px 0}
+.brand span{color:var(--todo)}
+nav{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}
+nav button{border:none;background:none;padding:14px 14px;font-size:14px;font-weight:400;color:var(--muted);border-bottom:2.5px solid transparent}
+nav button.active{color:var(--ink);font-weight:600;border-bottom-color:var(--accent,var(--todo))}
+
+main{max-width:1080px;margin:0 auto;padding:24px 16px 80px}
+.tab-page{display:none}
+.tab-page.active{display:block}
+.section-head{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.section-head h2{font-size:20px}
+.section-head .accent-dot{width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.spacer{margin-left:auto}
+
+/* Buttons */
+.btn{border:none;border-radius:8px;padding:9px 16px;font-size:14px;font-weight:500;color:#fff;background:var(--accent,var(--todo));transition:opacity .15s}
+.btn:hover{opacity:.88}
+.btn.ghost{background:none;color:var(--muted);border:1px solid var(--line)}
+.btn.ghost:hover{color:var(--ink)}
+.btn.small{padding:6px 12px;font-size:13px}
+
+/* Cards */
+.card{background:var(--card);border-radius:14px;box-shadow:var(--shadow);padding:18px}
+
+/* Sub-tabs */
+.subtabs{display:flex;gap:6px;background:#ecebe6;padding:4px;border-radius:10px;width:max-content;margin-bottom:16px}
+.subtabs button{border:none;background:none;padding:7px 16px;border-radius:8px;font-size:13.5px;font-weight:400;color:var(--muted)}
+.subtabs button.active{background:#fff;color:var(--ink);font-weight:500;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+
+/* Filters */
+.filters{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
+.filters button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:5px 14px;font-size:13px;color:var(--muted)}
+.filters button.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.filters select{width:auto}
+
+/* Task rows */
+.task{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line)}
+.task:last-child{border-bottom:none}
+.task input[type=checkbox]{width:19px;height:19px;accent-color:var(--accent);flex-shrink:0}
+.task .t-title{flex:1;font-weight:400}
+.task.done .t-title{text-decoration:line-through;color:var(--muted)}
+.badge{font-size:11px;font-weight:500;padding:3px 10px;border-radius:12px;white-space:nowrap}
+.badge.High{background:#f7e1e1;color:#a94444}
+.badge.Medium{background:#fdeedd;color:#a9722c}
+.badge.Low{background:#e4efe6;color:#4d7c5a}
+.t-date{font-size:12px;color:var(--muted);white-space:nowrap}
+.t-del{background:none;border:none;color:var(--muted);font-size:16px;padding:2px 6px}
+.t-del:hover{color:var(--danger)}
+.empty{color:var(--muted);text-align:center;padding:32px 0;font-size:14px}
+
+/* Calendars */
+.cal-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.cal-head h3{font-size:17px;min-width:170px}
+.cal-head button{background:#fff;border:1px solid var(--line);border-radius:8px;width:32px;height:32px;font-size:15px;color:var(--muted)}
+.cal-head button:hover{color:var(--ink)}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal-dow{text-align:center;font-size:11px;font-weight:500;color:var(--muted);text-transform:uppercase;padding:4px 0}
+.cal-day{background:#fff;border-radius:10px;min-height:64px;padding:6px 7px;border:1px solid var(--line);cursor:pointer;display:flex;flex-direction:column;gap:3px;transition:box-shadow .15s}
+.cal-day:hover{box-shadow:var(--shadow);border-color:#cfcfc7}
+.cal-day.dim{opacity:.38}
+.cal-day.today{border:2px solid var(--accent)}
+.cal-num{font-size:12.5px;font-weight:500}
+.cal-chip{font-size:10.5px;font-weight:500;padding:1px 7px;border-radius:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.chip-task{background:#e4efe6;color:#4d7c5a}
+.chip-income{background:#e1ecf4;color:#3c6a95}
+.chip-expense{background:#f7e1e1;color:#a94444}
+.chip-Breakfast{background:#fdeedd;color:#a9722c}
+.chip-Lunch{background:#e1ecf4;color:#3c6a95}
+.chip-Dinner{background:#e4dff0;color:#6b4f8e}
+.chip-Snack{background:#f0e9df;color:#8a6a3f}
+.chip-Grocery{background:#e4efe6;color:#2f6e46;font-weight:600}
+.cal-day.meal-day{background:#fbf5ec}
+.cal-day.grocery-day{background:#eef6ef}
+
+/* Finance summary */
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:20px}
+.summary .card{border-top:3px solid var(--accent)}
+.summary .s-label{font-size:12px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.summary .s-val{font-size:22px;font-weight:600;margin-top:4px}
+.s-val.pos{color:#4d7c5a}.s-val.neg{color:#a94444}
+
+/* Transactions / entries list */
+.tx{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line);font-size:14px}
+.tx:last-child{border-bottom:none}
+.tx .tx-name{flex:1}
+.tx .tx-cat{font-size:11px;color:var(--muted);background:#f1f0ec;border-radius:10px;padding:2px 9px}
+.tx .tx-amt{font-weight:600}
+.tx .tx-amt.income{color:#3c6a95}
+.tx .tx-amt.expense{color:#a94444}
+
+/* Modal */
+.modal-backdrop{position:fixed;inset:0;background:rgba(40,38,34,.4);display:none;align-items:flex-start;justify-content:center;z-index:100;padding:20px;overflow-y:auto}
+.modal-backdrop.open{display:flex}
+.modal{background:#fff;border-radius:16px;width:100%;max-width:480px;padding:24px;margin:auto;box-shadow:0 10px 40px rgba(0,0,0,.18)}
+.modal h3{font-size:18px;margin-bottom:4px}
+.modal .modal-sub{color:var(--muted);font-size:13px;margin-bottom:8px}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+.modal-list{max-height:240px;overflow-y:auto;margin-top:8px}
+.row-del{background:none;border:none;color:var(--muted);font-size:15px}
+.row-del:hover{color:var(--danger)}
+
+/* Gratitude */
+.grat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.grat-card{background:var(--card);border-radius:14px;box-shadow:var(--shadow);padding:20px;border-left:4px solid var(--grat)}
+.grat-card .g-date{font-size:12px;font-weight:500;color:var(--grat);text-transform:uppercase;letter-spacing:.06em}
+.grat-card .g-mood{font-size:16px;font-weight:500;margin:6px 0 12px}
+.grat-card ul{margin:0 0 12px 18px}
+.grat-card li{margin-bottom:3px}
+.grat-card .g-hl{font-size:13.5px;color:var(--muted);border-top:1px dashed var(--line);padding-top:10px}
+.grat-card .g-hl b{color:var(--ink);font-weight:500}
+
+@media(max-width:640px){
+  .brand{padding:12px 4px}
+  nav button{padding:12px 9px;font-size:13px}
+  .cal-day{min-height:52px;padding:4px 5px}
+  .cal-chip{font-size:9px;padding:1px 5px}
+  .filters select{width:100%}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="nav-inner">
+    <div class="brand">Life<span>Tracker</span></div>
+    <nav id="mainNav">
+      <button data-tab="todo" class="active" style="--accent:var(--todo)">To-Do List</button>
+      <button data-tab="finance" style="--accent:var(--fin)">Finance Tracker</button>
+      <button data-tab="meal" style="--accent:var(--meal)">Meal &amp; Grocery</button>
+      <button data-tab="gratitude" style="--accent:var(--grat)">Gratitude Journal</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- ===================== TAB 1: TODO ===================== -->
+  <section class="tab-page active" id="tab-todo" style="--accent:var(--todo)">
+    <div class="section-head">
+      <span class="accent-dot"></span><h2>To-Do List</h2>
+      <button class="btn spacer" onclick="openTaskModal()">+ New Task</button>
+    </div>
+    <div class="subtabs" id="todoSubtabs">
+      <button data-sub="all" class="active">All Tasks</button>
+      <button data-sub="calendar">Calendar View</button>
+    </div>
+    <div id="todoAll">
+      <div class="filters">
+        <button data-filter="all" class="active">All</button>
+        <button data-filter="pending">Pending</button>
+        <button data-filter="completed">Completed</button>
+        <select id="taskSort" onchange="renderTasks()">
+          <option value="date">Sort by due date</option>
+          <option value="priority">Sort by priority</option>
+        </select>
+      </div>
+      <div class="card"><div id="taskList"></div></div>
+    </div>
+    <div id="todoCalendar" style="display:none">
+      <div class="cal-head">
+        <button onclick="shiftMonth('task',-1)">‹</button>
+        <h3 id="taskMonthLabel"></h3>
+        <button onclick="shiftMonth('task',1)">›</button>
+      </div>
+      <div id="taskCalGrid"></div>
+    </div>
+  </section>
+
+  <!-- ===================== TAB 2: FINANCE ===================== -->
+  <section class="tab-page" id="tab-finance" style="--accent:var(--fin)">
+    <div class="section-head">
+      <span class="accent-dot"></span><h2>Finance Tracker</h2>
+    </div>
+    <div class="summary">
+      <div class="card"><div class="s-label">Total Income</div><div class="s-val pos" id="sumIncome">RM0.00</div></div>
+      <div class="card"><div class="s-label">Total Expenses</div><div class="s-val neg" id="sumExpense">RM0.00</div></div>
+      <div class="card"><div class="s-label">Net Balance</div><div class="s-val" id="sumNet">RM0.00</div></div>
+    </div>
+    <div class="cal-head">
+      <button onclick="shiftMonth('fin',-1)">‹</button>
+      <h3 id="finMonthLabel"></h3>
+      <button onclick="shiftMonth('fin',1)">›</button>
+    </div>
+    <div id="finCalGrid"></div>
+  </section>
+
+  <!-- ===================== TAB 3: MEALS ===================== -->
+  <section class="tab-page" id="tab-meal" style="--accent:var(--meal)">
+    <div class="section-head">
+      <span class="accent-dot"></span><h2>Meal &amp; Grocery Tracker</h2>
+    </div>
+    <div class="cal-head">
+      <button onclick="shiftMonth('meal',-1)">‹</button>
+      <h3 id="mealMonthLabel"></h3>
+      <button onclick="shiftMonth('meal',1)">›</button>
+    </div>
+    <div id="mealCalGrid"></div>
+  </section>
+
+  <!-- ===================== TAB 4: GRATITUDE ===================== -->
+  <section class="tab-page" id="tab-gratitude" style="--accent:var(--grat)">
+    <div class="section-head">
+      <span class="accent-dot"></span><h2>Gratitude Journal</h2>
+      <button class="btn spacer" onclick="openGratModal()">+ New Entry</button>
+    </div>
+    <div class="grat-grid" id="gratGrid"></div>
+  </section>
+</main>
+
+<!-- Modal root -->
+<div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modalContent"></div>
+</div>
+
+<script>
+/* ============ STATE & STORAGE ============ */
+const KEY = 'lifeTrackerData_v1';
+let db = JSON.parse(localStorage.getItem(KEY) || '{"tasks":[],"tx":[],"meals":[],"grat":[]}');
+const save = () => localStorage.setItem(KEY, JSON.stringify(db));
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtMYR = n => 'RM' + Number(n).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
+const todayStr = () => { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const viewMonths = { task:{y:null,m:null}, fin:{y:null,m:null}, meal:{y:null,m:null} };
+function getMonth(k){ const v=viewMonths[k]; if(v.y===null){const d=new Date(); v.y=d.getFullYear(); v.m=d.getMonth();} return v; }
+function shiftMonth(k,delta){ const v=getMonth(k); v.m+=delta; if(v.m<0){v.m=11;v.y--;} if(v.m>11){v.m=0;v.y++;} renderCurrent(); }
+
+/* ============ NAV ============ */
+document.querySelectorAll('#mainNav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#mainNav button').forEach(x=>x.classList.toggle('active',x===b));
+  document.querySelectorAll('.tab-page').forEach(p=>p.classList.toggle('active',p.id==='tab-'+b.dataset.tab));
+  renderCurrent();
+});
+document.querySelectorAll('#todoSubtabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#todoSubtabs button').forEach(x=>x.classList.toggle('active',x===b));
+  const cal = b.dataset.sub==='calendar';
+  $('todoAll').style.display = cal?'none':'block';
+  $('todoCalendar').style.display = cal?'block':'none';
+  renderCurrent();
+});
+document.querySelectorAll('.filters button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.filters button').forEach(x=>x.classList.toggle('active',x===b));
+  renderTasks();
+});
+function renderCurrent(){
+  renderTasks(); renderTaskCalendar();
+  renderFinance(); renderMealCalendar(); renderGratitude();
+}
+
+/* ============ MODAL ============ */
+function openModal(html){ $('modalContent').innerHTML=html; $('modalBackdrop').classList.add('open'); }
+function closeModal(){ $('modalBackdrop').classList.remove('open'); }
+
+/* ============ TAB 1: TASKS ============ */
+function openTaskModal(date){
+  const d = date || todayStr();
+  openModal(`
+    <h3>New Task</h3><p class="modal-sub">Add a task with a due date and priority.</p>
+    <label>Title</label><input id="tTitle" placeholder="What needs to be done?">
+    <label>Due date</label><input id="tDate" type="date" value="${d}">
+    <label>Priority</label>
+    <select id="tPrio"><option>Low</option><option selected>Medium</option><option>High</option></select>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn" onclick="saveTask()">Save Task</button>
+    </div>`);
+  setTimeout(()=>$('tTitle').focus(),50);
+}
+function saveTask(){
+  const title=$('tTitle').value.trim(); if(!title) return;
+  db.tasks.push({id:Date.now(),title,date:$('tDate').value||todayStr(),priority:$('tPrio').value,done:false});
+  save(); closeModal(); renderCurrent();
+}
+function toggleTask(id){ const t=db.tasks.find(t=>t.id===id); if(t){t.done=!t.done; save(); renderCurrent();} }
+function delTask(id){ db.tasks=db.tasks.filter(t=>t.id!==id); save(); renderCurrent(); }
+function renderTasks(){
+  const filter=document.querySelector('.filters button.active').dataset.filter;
+  const sort=$('taskSort').value;
+  const prioOrder={High:0,Medium:1,Low:2};
+  let list=db.tasks.filter(t=>filter==='all'||(filter==='pending'?!t.done:t.done));
+  list.sort((a,b)=> sort==='priority' ? prioOrder[a.priority]-prioOrder[b.priority] : (a.date||'').localeCompare(b.date||''));
+  $('taskList').innerHTML = list.length ? list.map(t=>`
+    <div class="task ${t.done?'done':''}">
+      <input type="checkbox" ${t.done?'checked':''} onchange="toggleTask(${t.id})">
+      <span class="t-title">${esc(t.title)}</span>
+      <span class="badge ${t.priority}">${t.priority}</span>
+      <span class="t-date">${t.date}</span>
+      <button class="t-del" onclick="delTask(${t.id})">✕</button>
+    </div>`).join('') : '<div class="empty">No tasks here yet. Click “+ New Task” to add one.</div>';
+}
+function renderTaskCalendar(){
+  const {y,m}=getMonth('task');
+  $('taskMonthLabel').textContent = MONTHS[m]+' '+y;
+  const byDate={}; db.tasks.forEach(t=>(byDate[t.date]=byDate[t.date]||[]).push(t));
+  $('taskCalGrid').innerHTML = calGrid(y,m,(dateStr,dow)=>`
+    <div class="cal-day" onclick="openTaskDayModal('${dateStr}')">
+      <div class="cal-num">${dow?new Date(y,m,dow).getDate():''}</div>
+      ${(byDate[dateStr]||[]).slice(0,3).map(t=>`<span class="cal-chip chip-task">${t.done?'✓ ':''}${esc(t.title)}</span>`).join('')}
+      ${(byDate[dateStr]||[]).length>3?`<span class="cal-chip chip-task">+${byDate[dateStr].length-3} more</span>`:''}
+    </div>`);
+}
+function openTaskDayModal(dateStr){
+  const list=db.tasks.filter(t=>t.date===dateStr);
+  openModal(`
+    <h3>Tasks — ${dateStr}</h3>
+    <div class="modal-list">${list.length?list.map(t=>`
+      <div class="task ${t.done?'done':''}">
+        <input type="checkbox" ${t.done?'checked':''} onchange="toggleTask(${t.id})">
+        <span class="t-title">${esc(t.title)}</span>
+        <span class="badge ${t.priority}">${t.priority}</span>
+        <button class="t-del" onclick="delTask(${t.id})">✕</button>
+      </div>`).join(''):'<div class="empty">No tasks for this day.</div>'}</div>
+    <button class="btn" style="margin-top:16px;width:100%" onclick="openTaskModal('${dateStr}')">+ Add Task for This Day</button>
+    <div class="modal-actions"><button class="btn ghost" onclick="closeModal()">Close</button></div>`);
+}
+
+/* ============ SHARED CALENDAR GRID ============ */
+function calGrid(y,m,cellFn){
+  const first=new Date(y,m,1).getDay(), days=new Date(y,m+1,0).getDate();
+  let html='<div class="cal-grid">'+DOW.map(d=>`<div class="cal-dow">${d}</div>`).join('');
+  for(let i=0;i<first;i++) html+='<div class="cal-day dim"></div>';
+  for(let d=1;d<=days;d++){
+    const ds=y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+    html+=cellFn(ds,d);
+  }
+  return html+'</div>';
+}
+
+/* ============ TAB 2: FINANCE ============ */
+const CATS=['Food','Transport','Bills','Shopping','Other'];
+function renderFinance(){
+  const {y,m}=getMonth('fin');
+  $('finMonthLabel').textContent=MONTHS[m]+' '+y;
+  const pre=y+'-'+String(m+1).padStart(2,'0');
+  const monthTx=db.tx.filter(t=>t.date.startsWith(pre));
+  const inc=monthTx.filter(t=>t.type==='Income').reduce((s,t)=>s+t.amount,0);
+  const exp=monthTx.filter(t=>t.type==='Expense').reduce((s,t)=>s+t.amount,0);
+  $('sumIncome').textContent=fmtMYR(inc);
+  $('sumExpense').textContent=fmtMYR(exp);
+  const net=inc-exp; const netEl=$('sumNet');
+  netEl.textContent=fmtMYR(net);
+  netEl.className='s-val '+(net<0?'neg':net>0?'pos':'');
+  const byDate={}; monthTx.forEach(t=>{byDate[t.date]=byDate[t.date]||{inc:0,exp:0}; t.type==='Income'?byDate[t.date].inc+=t.amount:byDate[t.date].exp+=t.amount;});
+  $('finCalGrid').innerHTML=calGrid(y,m,(ds,d)=>`
+    <div class="cal-day" onclick="openFinDayModal('${ds}')">
+      <div class="cal-num">${d}</div>
+      ${byDate[ds]?(byDate[ds].inc?`<span class="cal-chip chip-income">+${fmtMYR(byDate[ds].inc)}</span>`:'')+(byDate[ds].exp?`<span class="cal-chip chip-expense">-${fmtMYR(byDate[ds].exp)}</span>`:''):''}
+    </div>`);
+}
+function openFinDayModal(dateStr){
+  const list=db.tx.filter(t=>t.date===dateStr);
+  openModal(`
+    <h3>Transactions — ${dateStr}</h3>
+    <div class="modal-list">${list.length?list.map(t=>`
+      <div class="tx">
+        <span class="tx-name">${esc(t.title)}</span>
+        <span class="tx-cat">${esc(t.category)}</span>
+        <span class="tx-amt ${t.type.toLowerCase()}">${t.type==='Income'?'+':'-'}${fmtMYR(t.amount)}</span>
+        <button class="row-del" onclick="delTx(${t.id},'${dateStr}')">✕</button>
+      </div>`).join(''):'<div class="empty">No transactions for this day.</div>'}</div>
+    <button class="btn" style="margin-top:16px;width:100%" onclick="openTxForm('${dateStr}')">+ Add Transaction</button>
+    <div class="modal-actions"><button class="btn ghost" onclick="closeModal()">Close</button></div>`);
+}
+function openTxForm(dateStr){
+  openModal(`
+    <h3>New Transaction</h3><p class="modal-sub">Currency: MYR (RM)</p>
+    <label>Title</label><input id="txTitle" placeholder="e.g. Grocery run">
+    <label>Amount (RM)</label><input id="txAmount" type="number" step="0.01" min="0" placeholder="0.00">
+    <label>Type</label><select id="txType"><option>Expense</option><option>Income</option></select>
+    <label>Category</label><select id="txCat">${CATS.map(c=>`<option>${c}</option>`).join('')}</select>
+    <label>Date</label><input id="txDate" type="date" value="${dateStr}">
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn" onclick="saveTx()">Save</button>
+    </div>`);
+  setTimeout(()=>$('txTitle').focus(),50);
+}
+function saveTx(){
+  const title=$('txTitle').value.trim(), amount=parseFloat($('txAmount').value);
+  if(!title||!(amount>0)) return alert('Please enter a title and a valid amount.');
+  db.tx.push({id:Date.now(),title,amount,type:$('txType').value,category:$('txCat').value,date:$('txDate').value||todayStr()});
+  save(); closeModal(); renderCurrent();
+}
+function delTx(id,dateStr){ db.tx=db.tx.filter(t=>t.id!==id); save(); openFinDayModal(dateStr); renderCurrent(); }
+
+/* ============ TAB 3: MEALS ============ */
+const MEAL_TYPES=['Breakfast','Lunch','Dinner','Snack','Grocery Purchase'];
+function renderMealCalendar(){
+  const {y,m}=getMonth('meal');
+  $('mealMonthLabel').textContent=MONTHS[m]+' '+y;
+  const pre=y+'-'+String(m+1).padStart(2,'0');
+  const byDate={}; db.meals.filter(e=>e.date.startsWith(pre)).forEach(e=>(byDate[e.date]=byDate[e.date]||[]).push(e));
+  $('mealCalGrid').innerHTML=calGrid(y,m,(ds,d)=>{
+    const entries=byDate[ds]||[];
+    const hasGrocery=entries.some(e=>e.type==='Grocery Purchase');
+    return `<div class="cal-day ${hasGrocery?'grocery-day':entries.length?'meal-day':''}" onclick="openMealDayModal('${ds}')">
+      <div class="cal-num">${d}</div>
+      ${entries.slice(0,4).map(e=>`<span class="cal-chip chip-${e.type}">${e.type==='Grocery Purchase'?'🛒 ':''}${esc(e.name)}</span>`).join('')}
+      ${entries.length>4?`<span class="cal-chip">+${entries.length-4} more</span>`:''}
+    </div>`;
+  });
+}
+function openMealDayModal(dateStr){
+  const list=db.meals.filter(e=>e.date===dateStr);
+  openModal(`
+    <h3>Meals &amp; Groceries — ${dateStr}</h3>
+    <div class="modal-list">${list.length?list.map(e=>`
+      <div class="tx">
+        <span class="cal-chip chip-${e.type}">${e.type}</span>
+        <span class="tx-name">${esc(e.name)}${e.notes?` <span style="color:var(--muted);font-size:12px">— ${esc(e.notes)}</span>`:''}</span>
+        ${e.cost?`<span class="tx-amt expense">${fmtMYR(e.cost)}</span>`:''}
+        <button class="row-del" onclick="delMeal(${e.id},'${dateStr}')">✕</button>
+      </div>`).join(''):'<div class="empty">Nothing logged for this day.</div>'}</div>
+    <button class="btn" style="margin-top:16px;width:100%" onclick="openMealForm('${dateStr}')">+ Add Entry</button>
+    <div class="modal-actions"><button class="btn ghost" onclick="closeModal()">Close</button></div>`);
+}
+function openMealForm(dateStr){
+  openModal(`
+    <h3>New Entry</h3><p class="modal-sub">For ${dateStr}</p>
+    <label>Type</label><select id="mType">${MEAL_TYPES.map(t=>`<option>${t}</option>`).join('')}</select>
+    <label>Item / meal name</label><input id="mName" placeholder="e.g. Nasi lemak">
+    <label>Cost (RM, optional)</label><input id="mCost" type="number" step="0.01" min="0" placeholder="0.00">
+    <label>Notes (optional)</label><textarea id="mNotes" rows="2" placeholder="Brief notes…"></textarea>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn" onclick="saveMeal('${dateStr}')">Save</button>
+    </div>`);
+  setTimeout(()=>$('mName').focus(),50);
+}
+function saveMeal(dateStr){
+  const name=$('mName').value.trim(); if(!name) return alert('Please enter an item or meal name.');
+  db.meals.push({id:Date.now(),date:dateStr,type:$('mType').value,name,cost:parseFloat($('mCost').value)||0,notes:$('mNotes').value.trim()});
+  save(); closeModal(); renderCurrent();
+}
+function delMeal(id,dateStr){ db.meals=db.meals.filter(e=>e.id!==id); save(); openMealDayModal(dateStr); renderCurrent(); }
+
+/* ============ TAB 4: GRATITUDE ============ */
+function openGratModal(){
+  openModal(`
+    <h3>Gratitude Entry</h3><p class="modal-sub">${todayStr()} · take a quiet moment</p>
+    <label>Today's mood</label>
+    <input id="gMood" placeholder="How do you feel today, in your own words?">
+    <label>3 things I am grateful for today</label>
+    <input id="g1" placeholder="1." style="margin-bottom:8px">
+    <input id="g2" placeholder="2." style="margin-bottom:8px">
+    <input id="g3" placeholder="3.">
+    <label>Highlight of the day</label>
+    <textarea id="gHl" rows="3" placeholder="What made today special?"></textarea>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn" onclick="saveGrat()">Save Entry</button>
+    </div>`);
+  setTimeout(()=>$('gMood').focus(),50);
+}
+function saveGrat(){
+  const mood=$('gMood').value.trim(), items=[$('g1'),$('g2'),$('g3')].map(i=>i.value.trim()).filter(Boolean), hl=$('gHl').value.trim();
+  if(!mood&&!items.length&&!hl) return alert('Please write something first.');
+  db.grat.push({id:Date.now(),date:todayStr(),mood,items,hl});
+  save(); closeModal(); renderCurrent();
+}
+function delGrat(id){ db.grat=db.grat.filter(g=>g.id!==id); save(); renderCurrent(); }
+function renderGratitude(){
+  const list=[...db.grat].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+  $('gratGrid').innerHTML=list.length?list.map(g=>`
+    <div class="grat-card">
+      <div style="display:flex;justify-content:space-between;align-items:start">
+        <div class="g-date">${g.date}</div>
+        <button class="row-del" onclick="delGrat(${g.id})">✕</button>
+      </div>
+      ${g.mood?`<div class="g-mood">“${esc(g.mood)}”</div>`:''}
+      ${g.items.length?`<ul>${g.items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>`:''}
+      ${g.hl?`<div class="g-hl"><b>Highlight:</b> ${esc(g.hl)}</div>`:''}
+    </div>`).join(''):'<div class="empty" style="grid-column:1/-1">No entries yet. Take a moment to reflect — click “+ New Entry”.</div>';
+}
+
+renderCurrent();
+</script>
+</body>
+</html>
