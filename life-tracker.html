@@ -73,6 +73,8 @@ main{max-width:1080px;margin:0 auto;padding:24px 16px 80px}
 .t-date{font-size:12px;color:var(--muted);white-space:nowrap}
 .t-del{background:none;border:none;color:var(--muted);font-size:16px;padding:2px 6px}
 .t-del:hover{color:var(--danger)}
+  .t-edit{background:none;border:none;color:var(--muted);font-size:14px;padding:2px 6px}
+.t-edit:hover{color:var(--fin)}
 .empty{color:var(--muted);text-align:center;padding:32px 0;font-size:14px}
 
 /* Calendars */
@@ -301,6 +303,25 @@ function saveTask(){
 }
 function toggleTask(id){ const t=db.tasks.find(t=>t.id===id); if(t){t.done=!t.done; save(); renderCurrent();} }
 function delTask(id){ db.tasks=db.tasks.filter(t=>t.id!==id); save(); renderCurrent(); }
+function openEditTask(id){
+  const t=db.tasks.find(t=>t.id===id); if(!t) return;
+  openModal(`
+    <h3>Edit Task</h3><p class="modal-sub">Change the title, date or priority.</p>
+    <label>Title</label><input id="eTitle" value="${esc(t.title)}">
+    <label>Due date</label><input id="eDate" type="date" value="${t.date}">
+    <label>Priority</label>
+    <select id="ePrio">${['Low','Medium','High'].map(p=>`<option ${p===t.priority?'selected':''}>${p}</option>`).join('')}</select>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn" onclick="saveEditTask(${id})">Save Changes</button>
+    </div>`);
+}
+function saveEditTask(id){
+  const t=db.tasks.find(t=>t.id===id); if(!t) return;
+  const title=$('eTitle').value.trim(); if(!title) return;
+  t.title=title; t.date=$('eDate').value||t.date; t.priority=$('ePrio').value;
+  save(); closeModal(); renderCurrent();
+}
 function renderTasks(){
   const filter=document.querySelector('.filters button.active').dataset.filter;
   const sort=$('taskSort').value;
@@ -313,6 +334,7 @@ function renderTasks(){
       <span class="t-title">${esc(t.title)}</span>
       <span class="badge ${t.priority}">${t.priority}</span>
       <span class="t-date">${t.date}</span>
+            <button class="t-edit" title="Edit" onclick="openEditTask(${t.id})">✏️</button>
       <button class="t-del" onclick="delTask(${t.id})">✕</button>
     </div>`).join('') : '<div class="empty">No tasks here yet. Click “+ New Task” to add one.</div>';
 }
